@@ -1,0 +1,33 @@
+// Generated file, DON'T EDIT IT
+package "aoprisan/ratatosk/diff"
+
+import {
+  "aoprisan/ratatosk/html",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn[Msg] apply(@html.Html[Msg], Array[Patch[Msg]]) -> @html.Html[Msg]
+
+pub fn[Msg] diff(@html.Html[Msg], @html.Html[Msg]) -> Array[Patch[Msg]]
+
+// Errors
+
+// Types and methods
+pub(all) enum Child[Msg] {
+  Keep(Int32)
+  Insert(@html.Html[Msg])
+}
+
+pub(all) enum Patch[Msg] {
+  Replace(Array[Int32], @html.Html[Msg])
+  SetText(Array[Int32], String)
+  SetAttr(Array[Int32], String, String)
+  RemoveAttr(Array[Int32], String)
+  Children(Array[Int32], Array[Child[Msg]])
+}
+pub fn[Msg] Patch::encode(Self[Msg]) -> @json.Json
+
+// Type aliases
+
+// Traits

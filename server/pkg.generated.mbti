@@ -1,0 +1,21 @@
+// Generated file, DON'T EDIT IT
+package "aoprisan/ratatosk/server"
+
+import {
+  "aoprisan/ratatosk/live",
+  "moonbitlang/moonback",
+}
+
+// Values
+pub fn[Model, Msg] mount(@moonback.ModuleContext, String, @live.Program[Model, Msg], hub? : Hub, title? : String, head? : String, origins? : Array[String]) -> Unit raise @moonback.RouterError
+
+// Errors
+
+// Types and methods
+type Hub
+pub fn Hub::Hub() -> Self
+pub fn Hub::publish(Self, String, String) -> Unit
+
+// Type aliases
+
+// Traits

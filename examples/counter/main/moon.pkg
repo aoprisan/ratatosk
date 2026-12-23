@@ -1,0 +1,13 @@
+import {
+  "aoprisan/ratatosk/examples/counter/app",
+  "aoprisan/ratatosk/server",
+  "moonbitlang/moonback",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

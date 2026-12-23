@@ -1,0 +1,9 @@
+///|
+async fn main {
+  let app = @moonback.App(ctx => {
+    @server.mount(ctx, "/", @app.program(), title="ratatosk chat")
+  })
+  defer app.close()
+  println("http://127.0.0.1:3000/")
+  app.serve(@moonback.listen(host="127.0.0.1", port=3000))
+}

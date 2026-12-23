@@ -1,0 +1,84 @@
+// Generated file, DON'T EDIT IT
+package "aoprisan/ratatosk/live"
+
+import {
+  "aoprisan/ratatosk/diff",
+  "aoprisan/ratatosk/html",
+}
+
+// Values
+
+// Errors
+pub(all) suberror ProtocolError {
+  ProtocolError(String)
+}
+
+// Types and methods
+pub(all) enum ClientFrame {
+  Hello(String?)
+  Heartbeat
+  Event(Event)
+}
+pub fn ClientFrame::parse(StringView) -> Self raise ProtocolError
+
+pub(all) enum Cmd[Msg] {
+  Nothing
+  Batch(Array[Cmd[Msg]])
+  Perform(async () -> Msg)
+  Broadcast(String, String)
+}
+
+pub(all) enum Data {
+  NoData
+  Value(String)
+  Form(Map[String, String])
+}
+
+pub(all) struct Event {
+  rev : Int32
+  seq : Int32
+  path : Array[Int32]
+  name : String
+  data : Data
+}
+
+pub(all) struct Program[Model, Msg] {
+  init : () -> (Model, Cmd[Msg])
+  update : (Msg, Model) -> (Model, Cmd[Msg])
+  view : (Model) -> @html.Html[Msg]
+  subscriptions : Array[Sub[Msg]]
+}
+pub fn[Model, Msg] Program::replay(Self[Model, Msg], Array[Msg]) -> Model
+
+type Session[Model, Msg]
+pub fn[Model, Msg] Session::dispatch(Self[Model, Msg], Msg) -> (String, Cmd[Msg])
+pub fn[Model, Msg] Session::model(Self[Model, Msg]) -> Model
+pub fn[Model, Msg] Session::mount_frame(Self[Model, Msg], String) -> String
+pub fn[Model, Msg] Session::receive(Self[Model, Msg], Event) -> (String, Cmd[Msg])
+pub fn[Model, Msg] Session::resolve(Self[Model, Msg], Event) -> Msg?
+pub fn[Model, Msg] Session::start(Program[Model, Msg]) -> (Self[Model, Msg], Cmd[Msg])
+pub fn[Model, Msg] Session::step(Self[Model, Msg], Msg) -> (Array[@diff.Patch[Msg]], Cmd[Msg])
+pub fn[Model, Msg] Session::view(Self[Model, Msg]) -> @html.Html[Msg]
+
+pub struct Sim[Model, Msg] {
+  log : Array[Msg]
+  cmds : Array[Cmd[Msg]]
+  // private fields
+}
+pub fn[Model, Msg] Sim::click(Self[Model, Msg], String) -> Unit raise
+pub fn[Model, Msg] Sim::fire(Self[Model, Msg], String, String, Data) -> Unit raise
+pub fn[Model, Msg] Sim::html(Self[Model, Msg]) -> String
+pub fn[Model, Msg] Sim::input(Self[Model, Msg], String, String) -> Unit raise
+pub fn[Model, Msg] Sim::model(Self[Model, Msg]) -> Model
+pub fn[Model, Msg] Sim::send(Self[Model, Msg], Msg) -> Unit
+pub fn[Model, Msg] Sim::start(Program[Model, Msg]) -> Self[Model, Msg]
+pub fn[Model, Msg] Sim::submit(Self[Model, Msg], String, Map[String, String]) -> Unit raise
+
+pub(all) enum Sub[Msg] {
+  Topic(String, (String) -> Msg)
+  Every(Int32, Msg)
+}
+
+// Type aliases
+
+// Traits
