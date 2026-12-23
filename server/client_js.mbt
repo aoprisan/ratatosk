@@ -17,6 +17,7 @@ let client_js : String =
   #|  var seq = 0; // number of the last event sent
   #|  var retries = 0;
   #|  var pending = new WeakMap(); // input element -> seq of its last input event
+  #|  var shown = here(); // path and query the server knows about
   #|  var composing = false; // true while an IME composition is open
   #|
   #|  // ---- DOM patches -------------------------------------------------------
@@ -136,6 +137,9 @@ let client_js : String =
   #|    if (event.type === "input" && (composing || event.isComposing)) return;
   #|    var el = handlerFor(event.target, event.type);
   #|    if (!el) return;
+  #|    // Ctrl-click and the like open a link in a new tab, without our help.
+  #|    if (event.type === "click" && event.target.closest("a[href]") &&
+  #|        (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
   #|    // Even when offline, a live form must not navigate away.
   #|    if (event.type === "submit") event.preventDefault();
   #|    if (event.type === "click" && event.target.closest("a")) event.preventDefault();
@@ -156,6 +160,29 @@ let client_js : String =
   #|    onEvent({ type: "input", target: event.target });
   #|  });
   #|
+  #|  // ---- Address -----------------------------------------------------------
+  #|
+  #|  function here() {
+  #|    return window.location.pathname + window.location.search;
+  #|  }
+  #|
+  #|  // Reports the address if it changed. While offline nothing is lost: this runs
+  #|  // again after the next mount.
+  #|  function moved() {
+  #|    if (!ready || here() === shown) return;
+  #|    shown = here();
+  #|    seq += 1;
+  #|    send({ t: "n", s: seq, u: shown });
+  #|  }
+  #|
+  #|  function push(url) {
+  #|    var target = new URL(url, window.location.href).href;
+  #|    if (target !== window.location.href) window.history.pushState(null, "", target);
+  #|    moved();
+  #|  }
+  #|
+  #|  window.addEventListener("popstate", moved);
+  #|
   #|  // ---- Connection --------------------------------------------------------
   #|
   #|  function send(frame) {
@@ -173,6 +200,7 @@ let client_js : String =
   #|      root.innerHTML = frame.h;
   #|      ready = true;
   #|      root.setAttribute("data-rt-state", "live");
+  #|      moved();
   #|    } else if (frame.t === "p") {
   #|      try {
   #|        frame.p.forEach(function (patch) {
@@ -185,7 +213,8 @@ let client_js : String =
   #|        console.error("ratatosk: resyncing", err);
   #|        ws.close();
   #|      }
-  #|    }
+  #|    } else if (frame.t === "u") push(frame.u);
+  #|    else if (frame.t === "l") window.location.assign(frame.u);
   #|  }
   #|
   #|  function connect() {
@@ -194,7 +223,8 @@ let client_js : String =
   #|    var socket = new window.WebSocket(url.href);
   #|    ws = socket;
   #|    socket.onopen = function () {
-  #|      send({ t: "hello", k: token });
+  #|      shown = here();
+  #|      send({ t: "hello", k: token, u: shown });
   #|    };
   #|    socket.onmessage = receive;
   #|    socket.onclose = function () {

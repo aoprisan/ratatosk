@@ -28,6 +28,8 @@ priv struct Parked[Model, Msg] {
 
 ///|
 priv struct Live[Model, Msg] {
+  /// The route, such as `/users/:id`.
+  pattern : String
   program : @live.Program[Model, Msg]
   hub : Hub
   origins : Array[String]
@@ -59,6 +61,7 @@ pub fn[Model, Msg] mount(
   origins~ : Array[String] = [],
 ) -> Unit raise @moonback.RouterError {
   let live : Live[Model, Msg] = {
+    pattern: path,
     program,
     hub,
     origins,
@@ -67,9 +70,12 @@ pub fn[Model, Msg] mount(
   }
   let base = if path == "/" { "/_rt" } else { path + "/_rt" }
   ctx.get(path, (req, res) => {
+    guard params_of(req, path, req.path, req.search) is Some(params) else {
+      fail("route \{path} does not match \{req.path}")
+    }
     // Only for the first paint: the socket starts the real session, so any
     // command from `init` runs there and not here.
-    let body = (program.view)((program.init)(params_of(req)).0).render()
+    let body = (program.view)((program.init)(params).0).render()
     res.send_html(
       @moonback.Html::raw(
         page(title, head, base_of(req.path), req.search, body),
@@ -92,7 +98,7 @@ pub fn[Model, Msg] mount(
       }
       let ws = res.upgrade(req)
       defer ws.close()
-      live.serve(ws, params_of(req))
+      live.serve(ws, req)
     }),
   )
 }
@@ -147,6 +153,7 @@ fn[Model, Msg] Live::allows(
 ///|
 priv enum Input[Msg] {
   FromClient(@live.Event)
+  Address(Int32, String)
   Internal(Msg)
 }
 
@@ -154,9 +161,9 @@ priv enum Input[Msg] {
 async fn[Model, Msg] Live::serve(
   self : Live[Model, Msg],
   ws : @websocket.Conn,
-  params : @live.Params,
+  req : @moonback.Request,
 ) -> Unit {
-  self.run(ws, params) catch {
+  self.run(ws, req) catch {
     @websocket.ConnectionClosed(_, _) | TakenOver => ()
     @live.ProtocolError(reason) =>
       ws.send_close(code=PolicyViolation, reason~) catch {
@@ -170,13 +177,23 @@ async fn[Model, Msg] Live::serve(
 async fn[Model, Msg] Live::run(
   self : Live[Model, Msg],
   ws : @websocket.Conn,
-  params : @live.Params,
+  req : @moonback.Request,
 ) -> Unit {
-  guard read_frame(ws) is Hello(old_token) else {
+  guard read_frame(ws) is Hello(hello) else {
     raise @live.ProtocolError("expected hello")
   }
-  let (token, session, first_cmd) = match self.claim(old_token) {
-    Some((token, session)) => (token, session, @live.Cmd::Nothing)
+  let params = self.first_params(req, hello.url)
+  let (token, session, first_cmd) = match self.claim(hello.token) {
+    Some((token, session)) =>
+      (
+        token,
+        session,
+        if self.follows_url() {
+          session.catch_up(params)
+        } else {
+          Nothing
+        },
+      )
     None => {
       let (session, cmd) = @live.Session::start(self.program, params)
       (new_token(), session, cmd)
@@ -196,11 +213,12 @@ async fn[Model, Msg] Live::run(
     // loop below may be stuck writing to a dead socket and cannot do it.
     group.spawn_bg(no_wait=true, () => conn.stop.get())
     ws.send_text(session.mount_frame(token))
-    self.perform(first_cmd, inbox, group)
+    self.perform(first_cmd, ws, inbox, group)
     group.spawn_bg(no_wait=true, () => {
       for ;; {
         match read_frame(ws) {
           Event(event) => inbox.put(FromClient(event))
+          Moved(seq, url) => inbox.put(Address(seq, url))
           Heartbeat => ()
           Hello(_) => raise @live.ProtocolError("unexpected hello")
         }
@@ -212,10 +230,15 @@ async fn[Model, Msg] Live::run(
       guard !conn.taken else { raise TakenOver }
       let (frame, cmd) = match input {
         FromClient(event) => session.receive(event)
+        Address(seq, url) =>
+          match self.params_at(req, url) {
+            Some(params) => session.navigate(seq, params)
+            None => (session.ignore_frame(seq), @live.Cmd::Nothing)
+          }
         Internal(msg) => session.dispatch(msg)
       }
       ws.send_text(frame)
-      self.perform(cmd, inbox, group)
+      self.perform(cmd, ws, inbox, group)
     }
   }) catch {
     @live.ProtocolError(_) as err => {
@@ -224,6 +247,45 @@ async fn[Model, Msg] Live::run(
     }
     err => raise err
   }
+}
+
+///|
+fn[Model, Msg] Live::follows_url(self : Live[Model, Msg]) -> Bool {
+  self.program.subscriptions.iter().any(sub => sub is Url(_))
+}
+
+///|
+/// Parameters for an address reported by the browser, if it fits the route.
+fn[Model, Msg] Live::params_at(
+  self : Live[Model, Msg],
+  req : @moonback.Request,
+  url : String,
+) -> @live.Params? {
+  let (path, search) = split_url(url)
+  params_of(req, self.pattern, path, search)
+}
+
+///|
+/// Parameters for a new connection.
+///
+/// The address in the socket's own URL is that of the page when it was loaded.
+/// If the program changes the address, the one in `hello` is newer. Otherwise
+/// the reported one is not used, because HTTP middleware has not seen it.
+fn[Model, Msg] Live::first_params(
+  self : Live[Model, Msg],
+  req : @moonback.Request,
+  reported : String?,
+) -> @live.Params raise {
+  if self.follows_url() &&
+    reported is Some(url) &&
+    self.params_at(req, url) is Some(params) {
+    return params
+  }
+  let path = req.path[:req.path.length() - "/_rt/ws".length()]
+  guard params_of(req, self.pattern, path, req.search) is Some(params) else {
+    fail("route \{self.pattern} does not match \{path}")
+  }
+  params
 }
 
 ///|
@@ -254,6 +316,7 @@ fn[Model, Msg] Live::subscribe(
             inbox.put(Internal(msg))
           }
         })
+      Url(_) => () // comes from the client
     }
   }
   topics
@@ -265,9 +328,10 @@ priv suberror Overloaded {
 }
 
 ///|
-fn[Model, Msg] Live::perform(
+async fn[Model, Msg] Live::perform(
   self : Live[Model, Msg],
   cmd : @live.Cmd[Msg],
+  ws : @websocket.Conn,
   inbox : @aqueue.Queue[Input[Msg]],
   group : @async.TaskGroup,
 ) -> Unit {
@@ -275,7 +339,7 @@ fn[Model, Msg] Live::perform(
     Nothing => ()
     Batch(cmds) =>
       for c in cmds {
-        self.perform(c, inbox, group)
+        self.perform(c, ws, inbox, group)
       }
     Perform(task) =>
       group.spawn_bg(no_wait=true, () => {
@@ -288,6 +352,15 @@ fn[Model, Msg] Live::perform(
         inbox.put(Internal(msg))
       })
     Broadcast(topic, payload) => self.hub.publish(topic, payload)
+    Navigate(url) =>
+      if navigation_frame(self.pattern, url, stay=self.follows_url())
+        is Some(frame) {
+        ws.send_text(frame)
+      }
+    Load(url) =>
+      if navigation_frame(self.pattern, url, stay=false) is Some(frame) {
+        ws.send_text(frame)
+      }
   }
 }
 

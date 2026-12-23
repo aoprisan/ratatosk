@@ -1,5 +1,5 @@
 // Browser tests for the example servers.
-//   node run.mjs counter|chat [base-url]
+//   node run.mjs counter|chat|pages [base-url]
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
@@ -20,6 +20,8 @@ async function open(path = "", cookies = []) {
     const Real = window.WebSocket;
     window.WebSocket = class extends Real {
       constructor(url) { super(url); window.__ws = this; }
+      // Lets a test pretend that the server has dropped the session.
+      send(data) { super.send(window.__forget ? data.replace(/"k":"\w+"/, '"k":null') : data); }
     };
   });
   await page.goto(new URL(path, base).href);
@@ -134,6 +136,69 @@ const suites = {
       assert.equal(await page.inputValue("#body"), "slow and steady");
       assert.notEqual(await page.textContent("#uptime"), "Connected for 0 s");
     },
+  },
+};
+
+suites.pages = {
+  async "links, back and forward change the page without reloading"() {
+    const page = await open("item/1");
+    await page.evaluate(() => { window.marked = true; });
+    for (const n of [2, 3]) {
+      await page.click("#next");
+      await text(page, "h1", "Item " + n);
+      assert.equal(new URL(page.url()).pathname, "/item/" + n);
+    }
+    await page.goBack();
+    await text(page, "h1", "Item 2");
+    await page.goForward();
+    await text(page, "h1", "Item 3");
+    await text(page, "#moves", "4 moves");
+    assert.equal(await page.evaluate(() => window.marked), true);
+    await page.reload();
+    await live(page);
+    await text(page, "h1", "Item 3");
+    await text(page, "#moves", "0 moves");
+  },
+  async "going back while offline is caught up on"() {
+    const page = await open("item/1");
+    await page.click("#next");
+    await text(page, "h1", "Item 2");
+    await page.evaluate(() => new Promise((done) => {
+      window.addEventListener("popstate", done);
+      window.__ws.onclose();
+      history.back();
+    }));
+    await text(page, "h1", "Item 1");
+    await text(page, "#moves", "2 moves");
+  },
+  async "a new session starts at the current address"() {
+    const page = await open("item/1");
+    await page.click("#next");
+    await text(page, "#moves", "1 moves");
+    await page.evaluate(() => { window.__forget = true; window.__ws.close(); });
+    await text(page, "#moves", "0 moves");
+    await text(page, "h1", "Item 2");
+  },
+  async "other addresses are loaded as new pages"() {
+    const page = await open("item/4");
+    for (const [button, path, title] of [["#reload", "/item/5", "Item 5"], ["#home", "/", "Item 1"]]) {
+      await page.evaluate(() => { window.marked = true; });
+      await page.click(button);
+      await page.waitForURL(new URL(path, base).href);
+      await live(page);
+      await text(page, "h1", title);
+      assert.equal(await page.evaluate(() => window.marked), undefined);
+    }
+  },
+  async "ctrl-click opens a new tab"() {
+    const page = await open("item/1");
+    const [tab] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.click("#next", { modifiers: ["Control"] }),
+    ]);
+    await text(tab, "h1", "Item 2");
+    await text(page, "h1", "Item 1");
+    assert.equal(new URL(page.url()).pathname, "/item/1");
   },
 };
 

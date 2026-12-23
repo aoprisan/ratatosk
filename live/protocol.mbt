@@ -18,11 +18,21 @@ pub(all) struct Event {
 }
 
 ///|
+/// First frame on a connection.
+pub(all) struct Hello {
+  /// The token of a session to resume.
+  token : String?
+  /// The path and query the browser shows.
+  url : String?
+}
+
+///|
 pub(all) enum ClientFrame {
-  /// First frame on a connection, with the token of a session to resume.
-  Hello(String?)
+  Hello(Hello)
   Heartbeat
   Event(Event)
+  /// The browser shows another path and query: `seq` and URL.
+  Moved(Int32, String)
 }
 
 ///|
@@ -32,8 +42,9 @@ pub fn ClientFrame::parse(text : StringView) -> ClientFrame raise ProtocolError 
     _ => raise ProtocolError("frame is not JSON")
   }
   match json {
-    { "t": "hello", "k": String(token), .. } => Hello(Some(token))
-    { "t": "hello", .. } => Hello(None)
+    { "t": "hello", "k"? : token, "u"? : url, .. } =>
+      Hello({ token: string(token), url: string(url), })
+    { "t": "n", "s": seq, "u": String(url), .. } => Moved(index(seq), url)
     { "t": "hb", .. } => Heartbeat
     {
       "t": "e",
@@ -65,6 +76,26 @@ pub fn ClientFrame::parse(text : StringView) -> ClientFrame raise ProtocolError 
         },
       })
     _ => raise ProtocolError("unknown frame")
+  }
+}
+
+///|
+/// Tells the browser to show another address on the same page.
+pub fn push_frame(url : String) -> String {
+  ({ "t": "u", "u": Json::string(url) } : Json).stringify()
+}
+
+///|
+/// Tells the browser to load a URL. It must not be a `javascript:` one.
+pub fn load_frame(url : String) -> String {
+  ({ "t": "l", "u": Json::string(url) } : Json).stringify()
+}
+
+///|
+fn string(json : Json?) -> String? {
+  match json {
+    Some(String(s)) => Some(s)
+    _ => None
   }
 }
 

@@ -59,3 +59,49 @@ test "frames are validated" {
   }
   assert_true(f.get("a") == Some("b"))
 }
+
+///|
+/// Shows its URL.
+fn located() -> @live.Program[String, String] {
+  {
+    init: params => (params.url, Nothing),
+    update: (msg, _) => (msg, Nothing),
+    view: model => @html.p([], [@html.text(model)]),
+    subscriptions: [Url(params => params.url)],
+  }
+}
+
+///|
+test "a new address becomes a message and is acknowledged once" {
+  let (session, _) = @live.Session::start(located(), @live.Params(url="/a"))
+  let (frame, _) = session.navigate(4, @live.Params(url="/b"))
+  assert_true(
+    frame == "{\"t\":\"p\",\"r\":1,\"a\":4,\"p\":[[\"t\",[0],\"/b\"]]}",
+  )
+  // A program that does not listen still acknowledges.
+  let (session, _) = @live.Session::start(program(), @live.Params())
+  let (frame, _) = session.navigate(1, @live.Params(url="/b"))
+  assert_true(frame == "{\"t\":\"p\",\"r\":0,\"a\":1,\"p\":[]}")
+}
+
+///|
+test "a resumed session catches up with the address" {
+  let (session, _) = @live.Session::start(located(), @live.Params(url="/a"))
+  session.catch_up(@live.Params(url="/a")) |> ignore
+  assert_true(session.mount_frame("k").contains("\"r\":0"))
+  session.catch_up(@live.Params(url="/b")) |> ignore
+  assert_true(session.model() == "/b")
+  assert_true(session.mount_frame("k").contains("<p>/b</p>"))
+}
+
+///|
+test "address frames are decoded" {
+  assert_true(
+    @live.ClientFrame::parse("{\"t\":\"n\",\"s\":2,\"u\":\"/a?b\"}")
+    is Moved(2, "/a?b"),
+  )
+  assert_true(
+    @live.ClientFrame::parse("{\"t\":\"hello\",\"k\":null,\"u\":\"/a\"}")
+    is Hello({ token: None, url: Some("/a"), }),
+  )
+}

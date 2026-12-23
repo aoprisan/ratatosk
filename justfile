@@ -20,11 +20,15 @@ counter:
 chat:
     moon run examples/chat/main
 
+pages:
+    moon run examples/pages/main
+
 # Browser tests: builds each example, runs it on port 3000, drives it with Chrome
 e2e:
     npm --prefix e2e install --silent
     just _e2e counter
     just _e2e chat
+    just _e2e pages
 
 _e2e name:
     #!/usr/bin/env bash

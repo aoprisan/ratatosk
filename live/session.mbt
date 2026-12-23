@@ -19,6 +19,8 @@ struct Session[Model, Msg] {
   mut view : @html.Html[Msg]
   mut rev : Int32
   mut ack : Int32
+  /// The address the model was last told about.
+  mut url : String
   history : Array[(Int32, @html.Html[Msg])]
 }
 
@@ -29,7 +31,18 @@ pub fn[Model, Msg] Session::start(
 ) -> (Session[Model, Msg], Cmd[Msg]) {
   let (model, cmd) = (program.init)(params)
   let view = (program.view)(model)
-  ({ program, model, view, rev: 0, ack: 0, history: [(0, view)], }, cmd)
+  (
+    {
+      program,
+      model,
+      view,
+      rev: 0,
+      ack: 0,
+      url: params.url,
+      history: [(0, view)],
+    },
+    cmd,
+  )
 }
 
 ///|
@@ -119,6 +132,42 @@ pub fn[Model, Msg] Session::receive(
     Some(msg) => self.dispatch(msg)
     None => (self.patch_frame([]), Nothing)
   }
+}
+
+///|
+/// Handles a new address reported by the client.
+pub fn[Model, Msg] Session::navigate(
+  self : Session[Model, Msg],
+  seq : Int32,
+  params : Params,
+) -> (String, Cmd[Msg]) {
+  self.ack = seq
+  self.url = params.url
+  match self.program.url_msg(params) {
+    Some(msg) => self.dispatch(msg)
+    None => (self.patch_frame([]), Nothing)
+  }
+}
+
+///|
+/// Acknowledges a client frame that has no effect.
+pub fn[Model, Msg] Session::ignore_frame(
+  self : Session[Model, Msg],
+  seq : Int32,
+) -> String {
+  self.ack = seq
+  self.patch_frame([])
+}
+
+///|
+/// Call before `mount_frame` when a session resumes: the user may have gone
+/// back or forward while disconnected.
+pub fn[Model, Msg] Session::catch_up(
+  self : Session[Model, Msg],
+  params : Params,
+) -> Cmd[Msg] {
+  guard params.url != self.url else { return Nothing }
+  self.navigate(0, params).1
 }
 
 ///|
