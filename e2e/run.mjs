@@ -55,6 +55,25 @@ const suites = {
       await page.click("#inc");
       await text(page, "#count", " 2 ");
     },
+    async "reconnecting takes over a connection the server still thinks is open"() {
+      const page = await open();
+      await page.click("#inc");
+      await text(page, "#count", " 1 ");
+      // As when the network changes: the page sees its socket close, but the
+      // server does not. So run the client's close handler and leave it open.
+      await page.evaluate(() => { window.__old = window.__ws; window.__old.onclose(); });
+      await page.waitForSelector('#rt-root[data-rt-state="offline"]');
+      await live(page);
+      await text(page, "#count", " 1 ");
+      await page.waitForFunction(() => window.__old.readyState === 3, null, { timeout: 5000 });
+      await page.click("#inc");
+      await text(page, "#count", " 2 ");
+      // The connection that lost the session must not have disturbed it.
+      await page.evaluate(() => window.__ws.close());
+      await page.waitForSelector('#rt-root[data-rt-state="offline"]');
+      await live(page);
+      await text(page, "#count", " 2 ");
+    },
     async "sessions are separate"() {
       const [a, b] = [await open(), await open()];
       await a.click("#inc");

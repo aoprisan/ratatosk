@@ -16,16 +16,66 @@ fn[Model, Msg] Live::park(
 }
 
 ///|
-/// Takes a parked session out, so that a token works for one connection at a
-/// time.
+/// A session in use by a connection.
+priv struct Active[Model, Msg] {
+  session : @live.Session[Model, Msg]
+  /// Never holds anything. Closing it ends the connection.
+  stop : @aqueue.Queue[Unit]
+  /// Set once another connection owns the session. This one must not touch it
+  /// any more.
+  mut taken : Bool
+}
+
+///|
+/// Ends a connection whose session has moved to a newer one.
+priv suberror TakenOver
+
+///|
+fn[Model, Msg] Live::activate(
+  self : Live[Model, Msg],
+  token : String,
+  session : @live.Session[Model, Msg],
+) -> Active[Model, Msg] {
+  let conn = { session, stop: Queue(kind=Unbounded), taken: false, }
+  self.active[token] = conn
+  conn
+}
+
+///|
+/// Called when a connection ends. Parks the session if `keep` is set, unless a
+/// newer connection already has it.
+fn[Model, Msg] Live::deactivate(
+  self : Live[Model, Msg],
+  token : String,
+  conn : Active[Model, Msg],
+  keep~ : Bool,
+) -> Unit {
+  guard !conn.taken else { return }
+  self.active.remove(token)
+  if keep {
+    self.park(token, conn.session)
+  }
+}
+
+///|
+/// Finds the session for a token, so that the caller becomes its only owner.
+///
+/// The session may still belong to a connection: when a network drops, the
+/// browser is often back before the server notices. The newest connection wins
+/// and the old one is closed.
 fn[Model, Msg] Live::claim(
   self : Live[Model, Msg],
   token : String?,
 ) -> (String, @live.Session[Model, Msg])? {
   self.sweep(@env.now())
-  guard token is Some(token) && self.parked.get(token) is Some(parked) else {
-    return None
+  guard token is Some(token) else { return None }
+  if self.active.get(token) is Some(conn) {
+    conn.taken = true
+    conn.stop.close(error=TakenOver)
+    self.active.remove(token)
+    return Some((token, conn.session))
   }
+  guard self.parked.get(token) is Some(parked) else { return None }
   self.parked.remove(token)
   Some((token, parked.session))
 }

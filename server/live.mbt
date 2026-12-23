@@ -32,6 +32,7 @@ priv struct Live[Model, Msg] {
   hub : Hub
   origins : Array[String]
   parked : Map[String, Parked[Model, Msg]]
+  active : Map[String, Active[Model, Msg]]
 }
 
 ///|
@@ -51,7 +52,13 @@ pub fn[Model, Msg] mount(
   head~ : String = "",
   origins~ : Array[String] = [],
 ) -> Unit raise @moonback.RouterError {
-  let live : Live[Model, Msg] = { program, hub, origins, parked: Map([]), }
+  let live : Live[Model, Msg] = {
+    program,
+    hub,
+    origins,
+    parked: Map([]),
+    active: Map([]),
+  }
   let base = if path == "/" { "/_rt" } else { path + "/_rt" }
   ctx.get(path, (_req, res) => {
     // Only for the first paint: the socket starts the real session, so any
@@ -128,7 +135,7 @@ async fn[Model, Msg] Live::serve(
   ws : @websocket.Conn,
 ) -> Unit {
   self.run(ws) catch {
-    @websocket.ConnectionClosed(_, _) => ()
+    @websocket.ConnectionClosed(_, _) | TakenOver => ()
     @live.ProtocolError(reason) =>
       ws.send_close(code=PolicyViolation, reason~) catch {
         _ => ()
@@ -153,14 +160,18 @@ async fn[Model, Msg] Live::run(
     }
   }
   let inbox : @aqueue.Queue[Input[Msg]] = Queue(kind=Blocking(INBOX))
+  let conn = self.activate(token, session)
   let mut keep = true
   // From here on, losing the connection keeps the session for a while.
-  defer (if keep { self.park(token, session) })
+  defer self.deactivate(token, conn, keep~)
   @async.with_task_group(group => {
     let topics = self.subscribe(inbox, group)
     defer (for entry in topics {
       self.hub.unsubscribe(entry.0, entry.1)
     })
+    // Fails the group, and so cancels everything in it, on a takeover. The
+    // loop below may be stuck writing to a dead socket and cannot do it.
+    group.spawn_bg(no_wait=true, () => conn.stop.get())
     ws.send_text(session.mount_frame(token))
     self.perform(first_cmd, inbox, group)
     group.spawn_bg(no_wait=true, () => {
@@ -173,7 +184,10 @@ async fn[Model, Msg] Live::run(
       }
     })
     for ;; {
-      let (frame, cmd) = match inbox.get() {
+      let input = inbox.get()
+      // `get` can still deliver an input after the group was cancelled.
+      guard !conn.taken else { raise TakenOver }
+      let (frame, cmd) = match input {
         FromClient(event) => session.receive(event)
         Internal(msg) => session.dispatch(msg)
       }

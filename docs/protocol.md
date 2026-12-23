@@ -13,6 +13,9 @@ must agree with this file.
 
 `seq` starts at 1 on every connection.
 
+A token belongs to one connection at a time. If the old connection still looks
+open to the server, the new one takes the session over and the old is closed.
+
 ## Server to client
 
 | Frame | Meaning |
