@@ -36,7 +36,13 @@ priv struct Live[Model, Msg] {
 }
 
 ///|
-/// Serves a program as a page at `path`.
+/// Serves a program as a page at `path`, which may have parameters such as
+/// `/users/:id`, but no catch-all.
+///
+/// The page and its socket are separate requests. Both give `init` the same
+/// path and query parameters and normally the same cookies, but browsers send
+/// other headers with a socket: rely only on those that are always there, such
+/// as `user-agent` and `accept-language`.
 ///
 /// - `hub` connects sessions of this and other programs through topics.
 /// - `head` is trusted markup for the page's `<head>`, such as stylesheets.
@@ -60,13 +66,16 @@ pub fn[Model, Msg] mount(
     active: Map([]),
   }
   let base = if path == "/" { "/_rt" } else { path + "/_rt" }
-  ctx.get(path, (_req, res) => {
+  ctx.get(path, (req, res) => {
     // Only for the first paint: the socket starts the real session, so any
     // command from `init` runs there and not here.
-    let body = (program.view)((program.init)().0).render()
-    res.send_html(@moonback.Html::raw(page(title, head, base, body)), headers={
-      "Cache-Control": "no-store",
-    })
+    let body = (program.view)((program.init)(params_of(req)).0).render()
+    res.send_html(
+      @moonback.Html::raw(
+        page(title, head, base_of(req.path), req.search, body),
+      ),
+      headers={ "Cache-Control": "no-store" },
+    )
   })
   ctx.get(base + "/client.js", (_req, res) => {
     res.send_text(client_js, headers={
@@ -83,13 +92,23 @@ pub fn[Model, Msg] mount(
       }
       let ws = res.upgrade(req)
       defer ws.close()
-      live.serve(ws)
+      live.serve(ws, params_of(req))
     }),
   )
 }
 
 ///|
-fn page(title : String, head : String, base : String, body : String) -> String {
+fn page(
+  title : String,
+  head : String,
+  base : String,
+  search : StringView?,
+  body : String,
+) -> String {
+  let query = match search {
+    Some(s) => "?" + @html.escape(s.to_owned())
+    None => ""
+  }
   let base = @html.escape(base)
   "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">" +
   "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
@@ -99,7 +118,9 @@ fn page(title : String, head : String, base : String, body : String) -> String {
   head +
   "</head><body><div id=\"rt-root\" data-rt-ws=\"" +
   base +
-  "/ws\">" +
+  "/ws" +
+  query +
+  "\">" +
   body +
   "</div><script src=\"" +
   base +
@@ -133,8 +154,9 @@ priv enum Input[Msg] {
 async fn[Model, Msg] Live::serve(
   self : Live[Model, Msg],
   ws : @websocket.Conn,
+  params : @live.Params,
 ) -> Unit {
-  self.run(ws) catch {
+  self.run(ws, params) catch {
     @websocket.ConnectionClosed(_, _) | TakenOver => ()
     @live.ProtocolError(reason) =>
       ws.send_close(code=PolicyViolation, reason~) catch {
@@ -148,6 +170,7 @@ async fn[Model, Msg] Live::serve(
 async fn[Model, Msg] Live::run(
   self : Live[Model, Msg],
   ws : @websocket.Conn,
+  params : @live.Params,
 ) -> Unit {
   guard read_frame(ws) is Hello(old_token) else {
     raise @live.ProtocolError("expected hello")
@@ -155,7 +178,7 @@ async fn[Model, Msg] Live::run(
   let (token, session, first_cmd) = match self.claim(old_token) {
     Some((token, session)) => (token, session, @live.Cmd::Nothing)
     None => {
-      let (session, cmd) = @live.Session::start(self.program)
+      let (session, cmd) = @live.Session::start(self.program, params)
       (new_token(), session, cmd)
     }
   }

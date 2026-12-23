@@ -17,8 +17,17 @@ pub fn program() -> @live.Program[Model, Msg] {
 }
 
 ///|
-fn start() -> (Model, @live.Cmd[Msg]) {
-  ({ count: 0, name: "", }, Nothing)
+/// The name comes from the path or a cookie, and the count from the query.
+fn start(params : @live.Params) -> (Model, @live.Cmd[Msg]) {
+  let name = match params.path.get("name") {
+    Some(name) => name
+    None => params.cookies.get("name").unwrap_or("")
+  }
+  let count = match params.query.get("count") {
+    Some(s) => @string.parse_int(s) catch { _ => 0 }
+    None => 0
+  }
+  ({ count, name, }, Nothing)
 }
 
 ///|

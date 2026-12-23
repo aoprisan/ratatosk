@@ -28,6 +28,8 @@ moves frames and runs commands, and holds no UI logic.
 - Every client event gets exactly one `p` frame, or `value` handling breaks.
 - The Origin check in `Live::allows` stops other sites from opening sockets with
   the user's cookies. Resume tokens come from `@env.rand`, a secure source.
+- `Params` is untrusted input. Script and socket URLs built from the request path
+  go through `base_of`, or `//host` paths would load scripts from other sites.
 - Session inboxes and client frames are bounded. Keep it that way.
 
 ## MoonBit notes
@@ -51,7 +53,7 @@ Tested on Linux x86_64 with moonc 1.0.0-rc3 (2026-12-22) and MoonBack 0.10.0:
 - all unit tests pass on native, js, wasm and wasm-gc;
 - `just e2e` passes in Chromium against the native servers.
 
-Not tried yet: the CI workflow on GitHub, macOS, and release builds.
+Not tried yet: macOS and release builds.
 
 Run `moon info && moon fmt` after changing a public API, and commit the
 generated `pkg.generated.mbti` files.

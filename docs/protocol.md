@@ -3,6 +3,9 @@
 JSON text frames on `{path}/_rt/ws`. `client/ratatosk.js` and `live/protocol.mbt`
 must agree with this file.
 
+`{path}` is the real path of the page, and the socket URL repeats the page's
+query string, so that both requests carry the same parameters.
+
 ## Client to server
 
 | Frame | Meaning |

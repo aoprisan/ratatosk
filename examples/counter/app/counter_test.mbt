@@ -23,3 +23,24 @@ test "replaying the log rebuilds the model" {
   let model = @app.program().replay(sim.log)
   assert_true(model.count == 1 && model.name == "Freya")
 }
+
+///|
+test "parameters set the first model" {
+  let params = @live.Params(
+    path=Map([("name", "Odin")]),
+    query=Map([("count", "5")]),
+    cookies=Map([("name", "Loki")]),
+  )
+  let sim = @live.Sim::start(@app.program(), params~)
+  sim.click("inc")
+  assert_true(sim.model().count == 6 && sim.model().name == "Odin")
+  assert_true(@app.program().replay(sim.log, params~).count == 6)
+  let sim = @live.Sim::start(
+    @app.program(),
+    params=@live.Params(
+      query=Map([("count", "many")]),
+      cookies=Map([("name", "Loki")]),
+    ),
+  )
+  assert_true(sim.model().count == 0 && sim.model().name == "Loki")
+}

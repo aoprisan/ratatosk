@@ -42,13 +42,21 @@ pub(all) struct Event {
   data : Data
 }
 
+pub struct Params {
+  path : Map[String, String]
+  query : Map[String, String]
+  cookies : Map[String, String]
+  headers : Map[String, String]
+}
+pub fn Params::Params(path? : Map[String, String], query? : Map[String, String], cookies? : Map[String, String], headers? : Map[String, String]) -> Self
+
 pub(all) struct Program[Model, Msg] {
-  init : () -> (Model, Cmd[Msg])
+  init : (Params) -> (Model, Cmd[Msg])
   update : (Msg, Model) -> (Model, Cmd[Msg])
   view : (Model) -> @html.Html[Msg]
   subscriptions : Array[Sub[Msg]]
 }
-pub fn[Model, Msg] Program::replay(Self[Model, Msg], Array[Msg]) -> Model
+pub fn[Model, Msg] Program::replay(Self[Model, Msg], Array[Msg], params? : Params) -> Model
 
 type Session[Model, Msg]
 pub fn[Model, Msg] Session::dispatch(Self[Model, Msg], Msg) -> (String, Cmd[Msg])
@@ -56,7 +64,7 @@ pub fn[Model, Msg] Session::model(Self[Model, Msg]) -> Model
 pub fn[Model, Msg] Session::mount_frame(Self[Model, Msg], String) -> String
 pub fn[Model, Msg] Session::receive(Self[Model, Msg], Event) -> (String, Cmd[Msg])
 pub fn[Model, Msg] Session::resolve(Self[Model, Msg], Event) -> Msg?
-pub fn[Model, Msg] Session::start(Program[Model, Msg]) -> (Self[Model, Msg], Cmd[Msg])
+pub fn[Model, Msg] Session::start(Program[Model, Msg], Params) -> (Self[Model, Msg], Cmd[Msg])
 pub fn[Model, Msg] Session::step(Self[Model, Msg], Msg) -> (Array[@diff.Patch[Msg]], Cmd[Msg])
 pub fn[Model, Msg] Session::view(Self[Model, Msg]) -> @html.Html[Msg]
 
@@ -71,7 +79,7 @@ pub fn[Model, Msg] Sim::html(Self[Model, Msg]) -> String
 pub fn[Model, Msg] Sim::input(Self[Model, Msg], String, String) -> Unit raise
 pub fn[Model, Msg] Sim::model(Self[Model, Msg]) -> Model
 pub fn[Model, Msg] Sim::send(Self[Model, Msg], Msg) -> Unit
-pub fn[Model, Msg] Sim::start(Program[Model, Msg]) -> Self[Model, Msg]
+pub fn[Model, Msg] Sim::start(Program[Model, Msg], params? : Params) -> Self[Model, Msg]
 pub fn[Model, Msg] Sim::submit(Self[Model, Msg], String, Map[String, String]) -> Unit raise
 
 pub(all) enum Sub[Msg] {
