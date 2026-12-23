@@ -1,14 +1,14 @@
 ///|
 /// In-process publish/subscribe between live sessions, and from the rest of
 /// your server to them.
-pub struct Hub {
-  priv topics : Map[String, Map[Int32, (String) -> Unit]]
-  priv mut next_id : Int32
+struct Hub {
+  topics : Map[String, Map[Int32, (String) -> Unit]]
+  mut next_id : Int32
 }
 
 ///|
 pub fn Hub::Hub() -> Hub {
-  { topics: Map([]), next_id: 0 }
+  { topics: Map([]), next_id: 0, }
 }
 
 ///|

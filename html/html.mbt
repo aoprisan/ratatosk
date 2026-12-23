@@ -78,7 +78,7 @@ pub fn[Msg] node(
     // Tells the client which events to report for this element.
     plain["data-rt"] = [ for name in handlers.keys() => name ].join(" ")
   }
-  Element({ tag, key, attrs: plain, handlers, children: normalise(children) })
+  Element({ tag, key, attrs: plain, handlers, children: normalise(children), })
 }
 
 ///|

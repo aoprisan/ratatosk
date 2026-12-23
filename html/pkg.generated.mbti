@@ -1,0 +1,151 @@
+// Generated file, DON'T EDIT IT
+package "aoprisan/ratatosk/html"
+
+// Values
+pub fn[Msg] a(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] attr(String, String) -> Attr[Msg]
+
+pub fn[Msg] br(Array[Attr[Msg]]) -> Html[Msg]
+
+pub fn[Msg] button(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] checked(Bool) -> Attr[Msg]
+
+pub fn[Msg] class(String) -> Attr[Msg]
+
+pub fn[Msg] code(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] disabled(Bool) -> Attr[Msg]
+
+pub fn[Msg] div(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] em(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn escape(String) -> String
+
+pub fn[Msg] flag(String, Bool) -> Attr[Msg]
+
+pub fn[Msg] footer(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] form(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] h1(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] h2(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] h3(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] header(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] hr(Array[Attr[Msg]]) -> Html[Msg]
+
+pub fn[Msg] href(String) -> Attr[Msg]
+
+pub fn[Msg] id(String) -> Attr[Msg]
+
+pub fn[Msg] img(Array[Attr[Msg]]) -> Html[Msg]
+
+pub fn[Msg] input(Array[Attr[Msg]]) -> Html[Msg]
+
+pub fn[Msg] key(String) -> Attr[Msg]
+
+pub fn[Msg] label(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] li(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] main_(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] name(String) -> Attr[Msg]
+
+pub fn[Msg] nav(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] node(String, Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] ol(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] on_change((String) -> Msg) -> Attr[Msg]
+
+pub fn[Msg] on_click(Msg) -> Attr[Msg]
+
+pub fn[Msg] on_input((String) -> Msg) -> Attr[Msg]
+
+pub fn[Msg] on_keydown((String) -> Msg) -> Attr[Msg]
+
+pub fn[Msg] on_submit((Map[String, String]) -> Msg) -> Attr[Msg]
+
+pub fn[Msg] option(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] p(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] placeholder(String) -> Attr[Msg]
+
+pub fn[Msg] pre(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] section(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] select(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] span(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] strong(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] table(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] tbody(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] td(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] text(String) -> Html[Msg]
+
+pub fn[Msg] textarea(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] th(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] thead(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] tr(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] type_(String) -> Attr[Msg]
+
+pub fn[Msg] ul(Array[Attr[Msg]], Array[Html[Msg]]) -> Html[Msg]
+
+pub fn[Msg] value(String) -> Attr[Msg]
+
+// Errors
+
+// Types and methods
+pub enum Attr[Msg] {
+  Attribute(String, String)
+  Key(String)
+  On(String, Handler[Msg])
+  Nothing
+}
+
+pub struct Element[Msg] {
+  tag : String
+  key : String?
+  attrs : Map[String, String]
+  handlers : Map[String, Handler[Msg]]
+  children : Array[Html[Msg]]
+}
+pub fn[Msg] Element::with_attrs(Self[Msg], Map[String, String]) -> Html[Msg]
+pub fn[Msg] Element::with_children(Self[Msg], Array[Html[Msg]]) -> Html[Msg]
+
+pub(all) enum Handler[Msg] {
+  Fixed(Msg)
+  WithValue((String) -> Msg)
+  WithForm((Map[String, String]) -> Msg)
+}
+
+pub enum Html[Msg] {
+  Text(String)
+  Element(Element[Msg])
+}
+pub fn[A, B] Html::map(Self[A], (A) -> B) -> Self[B]
+pub fn[Msg] Html::render(Self[Msg]) -> String
+pub fn[Msg] Html::same_dom(Self[Msg], Self[Msg]) -> Bool
+
+// Type aliases
+
+// Traits

@@ -32,10 +32,7 @@ pub fn program() -> @live.Program[Model, Msg] {
 
 ///|
 fn start() -> (Model, @live.Cmd[Msg]) {
-  (
-    { nick: "", draft: "", lines: [], newest_first: false, uptime: 0 },
-    Nothing,
-  )
+  ({ nick: "", draft: "", lines: [], newest_first: false, uptime: 0, }, Nothing)
 }
 
 ///|
@@ -50,7 +47,7 @@ fn update(msg : Msg, model : Model) -> (Model, @live.Cmd[Msg]) {
       }
       let who = if nick.is_empty() { "anon" } else { nick }
       // The line comes back through the topic, for the sender as well.
-      ({ ..model, nick, draft: "" }, Broadcast(topic, who + ": " + body))
+      ({ ..model, nick, draft: "", }, Broadcast(topic, who + ": " + body))
     }
     Received(line) => {
       let next = match model.lines.last() {
@@ -64,7 +61,7 @@ fn update(msg : Msg, model : Model) -> (Model, @live.Cmd[Msg]) {
       ({ ..model, lines, }, Nothing)
     }
     Newest(newest_first) => ({ ..model, newest_first, }, Nothing)
-    Tick => ({ ..model, uptime: model.uptime + 1 }, Nothing)
+    Tick => ({ ..model, uptime: model.uptime + 1, }, Nothing)
   }
 }
 

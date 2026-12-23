@@ -1,0 +1,32 @@
+// Generated file, DON'T EDIT IT
+package "aoprisan/ratatosk/examples/chat/app"
+
+import {
+  "aoprisan/ratatosk/live",
+}
+
+// Values
+pub fn program() -> @live.Program[Model, Msg]
+
+// Errors
+
+// Types and methods
+pub struct Model {
+  nick : String
+  draft : String
+  lines : Array[(Int32, String)]
+  newest_first : Bool
+  uptime : Int32
+}
+
+pub(all) enum Msg {
+  Draft(String)
+  Send(Map[String, String])
+  Received(String)
+  Newest(Bool)
+  Tick
+}
+
+// Type aliases
+
+// Traits

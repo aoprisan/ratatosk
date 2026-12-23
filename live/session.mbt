@@ -13,13 +13,13 @@ const HISTORY = 32
 ///|
 /// The state of one connected browser. It does no I/O: text frames go in, text
 /// frames and commands come out.
-pub struct Session[Model, Msg] {
-  priv program : Program[Model, Msg]
-  priv mut model : Model
-  priv mut view : @html.Html[Msg]
-  priv mut rev : Int32
-  priv mut ack : Int32
-  priv history : Array[(Int32, @html.Html[Msg])]
+struct Session[Model, Msg] {
+  program : Program[Model, Msg]
+  mut model : Model
+  mut view : @html.Html[Msg]
+  mut rev : Int32
+  mut ack : Int32
+  history : Array[(Int32, @html.Html[Msg])]
 }
 
 ///|
@@ -28,10 +28,7 @@ pub fn[Model, Msg] Session::start(
 ) -> (Session[Model, Msg], Cmd[Msg]) {
   let (model, cmd) = (program.init)()
   let view = (program.view)(model)
-  (
-    { program, model, view, rev: 0, ack: 0, history: [(0, view)] },
-    cmd,
-  )
+  ({ program, model, view, rev: 0, ack: 0, history: [(0, view)], }, cmd)
 }
 
 ///|
@@ -40,9 +37,7 @@ pub fn[Model, Msg] Session::model(self : Session[Model, Msg]) -> Model {
 }
 
 ///|
-pub fn[Model, Msg] Session::view(
-  self : Session[Model, Msg],
-) -> @html.Html[Msg] {
+pub fn[Model, Msg] Session::view(self : Session[Model, Msg]) -> @html.Html[Msg] {
   self.view
 }
 

@@ -12,7 +12,7 @@ fn[Model, Msg] Live::park(
     self.parked.keys().next() is Some(oldest) {
     self.parked.remove(oldest)
   }
-  self.parked[token] = { session, since: now }
+  self.parked[token] = { session, since: now, }
 }
 
 ///|
@@ -23,8 +23,7 @@ fn[Model, Msg] Live::claim(
   token : String?,
 ) -> (String, @live.Session[Model, Msg])? {
   self.sweep(@env.now())
-  guard token is Some(token) &&
-    self.parked.get(token) is Some(parked) else {
+  guard token is Some(token) && self.parked.get(token) is Some(parked) else {
     return None
   }
   self.parked.remove(token)

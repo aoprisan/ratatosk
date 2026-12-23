@@ -114,7 +114,7 @@ pub fn[Msg] on_submit(f : (Map[String, String]) -> Msg) -> Attr[Msg] {
 fn is_name(s : String) -> Bool {
   guard !s.is_empty() else { return false }
   for c in s {
-    guard c is ('a'..='z' | 'A'..='Z' | '0'..='9' | '-' | '_' | ':') else {
+    guard c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_' | ':') else {
       return false
     }
   }

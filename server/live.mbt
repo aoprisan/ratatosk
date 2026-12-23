@@ -46,12 +46,12 @@ pub fn[Model, Msg] mount(
   ctx : @moonback.ModuleContext,
   path : String,
   program : @live.Program[Model, Msg],
-  hub? : Hub = Hub(),
-  title? : String = "",
-  head? : String = "",
-  origins? : Array[String] = [],
+  hub~ : Hub = Hub(),
+  title~ : String = "",
+  head~ : String = "",
+  origins~ : Array[String] = [],
 ) -> Unit raise @moonback.RouterError {
-  let live : Live[Model, Msg] = { program, hub, origins, parked: Map([]) }
+  let live : Live[Model, Msg] = { program, hub, origins, parked: Map([]), }
   let base = if path == "/" { "/_rt" } else { path + "/_rt" }
   ctx.get(path, (_req, res) => {
     // Only for the first paint: the socket starts the real session, so any
@@ -127,7 +127,7 @@ async fn[Model, Msg] Live::serve(
   self : Live[Model, Msg],
   ws : @websocket.Conn,
 ) -> Unit {
-  try self.run(ws) catch {
+  self.run(ws) catch {
     @websocket.ConnectionClosed(_, _) => ()
     @live.ProtocolError(reason) =>
       ws.send_close(code=PolicyViolation, reason~) catch {
@@ -155,18 +155,12 @@ async fn[Model, Msg] Live::run(
   let inbox : @aqueue.Queue[Input[Msg]] = Queue(kind=Blocking(INBOX))
   let mut keep = true
   // From here on, losing the connection keeps the session for a while.
-  defer {
-    if keep {
-      self.park(token, session)
-    }
-  }
+  defer (if keep { self.park(token, session) })
   @async.with_task_group(group => {
     let topics = self.subscribe(inbox, group)
-    defer {
-      for entry in topics {
-        self.hub.unsubscribe(entry.0, entry.1)
-      }
-    }
+    defer (for entry in topics {
+      self.hub.unsubscribe(entry.0, entry.1)
+    })
     ws.send_text(session.mount_frame(token))
     self.perform(first_cmd, inbox, group)
     group.spawn_bg(no_wait=true, () => {

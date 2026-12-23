@@ -21,10 +21,7 @@ test "children match what a browser would parse" {
 
 ///|
 test "script URLs are blocked" {
-  let h : @html.Html[Unit] = @html.a(
-    [@html.href(" java\nscript:alert(1)")],
-    [],
-  )
+  let h : @html.Html[Unit] = @html.a([@html.href(" java\nscript:alert(1)")], [])
   assert_true(h.render() == "<a href=\"#blocked\"></a>")
 }
 

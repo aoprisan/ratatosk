@@ -1,7 +1,6 @@
 import {
   "aoprisan/ratatosk/examples/counter/app",
   "aoprisan/ratatosk/server",
-  "moonbitlang/core/async",
   "moonbitlang/moonback",
 }
 

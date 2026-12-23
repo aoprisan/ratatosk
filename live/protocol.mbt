@@ -27,9 +27,7 @@ pub(all) enum ClientFrame {
 
 ///|
 /// Decodes a text frame from the client.
-pub fn ClientFrame::parse(
-  text : StringView,
-) -> ClientFrame raise ProtocolError {
+pub fn ClientFrame::parse(text : StringView) -> ClientFrame raise ProtocolError {
   let json = @json.parse(text) catch {
     _ => raise ProtocolError("frame is not JSON")
   }

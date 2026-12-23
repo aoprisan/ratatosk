@@ -37,7 +37,7 @@ fn Gen::tree(self : Gen, depth : Int32) -> @html.Html[Unit] {
 
 ///|
 test "apply(old, diff(old, new)) == new for random trees" {
-  let gen = Gen::{ state: 42 }
+  let gen = Gen::{ state: 42, }
   let mut old = gen.tree(4)
   for i in 0..<2000 {
     let new = gen.tree(4)
@@ -50,7 +50,7 @@ test "apply(old, diff(old, new)) == new for random trees" {
 
 ///|
 test "equal trees need no patches" {
-  let gen = Gen::{ state: 7 }
+  let gen = Gen::{ state: 7, }
   for _ in 0..<200 {
     let tree = gen.tree(4)
     // Duplicate keys are never reused, so such trees may still produce patches.

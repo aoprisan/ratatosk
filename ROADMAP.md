@@ -2,8 +2,7 @@
 
 Each milestone is done when `just check test e2e` passes with new tests for it.
 
-1. **First run on native.** See "Status" in CLAUDE.md. Run `moon fmt`, commit
-   the generated `.mbti` files, and fix whatever the real toolchain reports.
+1. **First run on native.** Done; see "Status" in CLAUDE.md.
 2. **Session parameters.** Pass path parameters, query, cookies and headers to
    `init`. Without this there is no auth and no per-user page. It changes
    `Program.init`, so do it before publishing.

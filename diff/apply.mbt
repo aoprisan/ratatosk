@@ -39,10 +39,7 @@ fn[Msg] at(
 }
 
 ///|
-fn[Msg] change(
-  node : @html.Html[Msg],
-  patch : Patch[Msg],
-) -> @html.Html[Msg] {
+fn[Msg] change(node : @html.Html[Msg], patch : Patch[Msg]) -> @html.Html[Msg] {
   match (node, patch) {
     (_, Replace(_, new)) => new
     (Text(_), SetText(_, s)) => @html.text(s)

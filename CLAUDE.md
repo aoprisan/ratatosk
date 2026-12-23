@@ -33,7 +33,7 @@ moves frames and runs commands, and holds no UI logic.
 ## MoonBit notes
 
 The language is changing fast. Trust the installed toolchain and
-`~/.moon/lib/core` over memory. As of 1.0.0-rc1:
+`~/.moon/lib/core` over memory. As of 1.0.0-rc3:
 
 - Manifests are `moon.mod` and `moon.pkg`, not the older `.json` files.
 - `init` is reserved for the package initialiser; examples use `start`.
@@ -45,12 +45,13 @@ The language is changing fast. Trust the installed toolchain and
 
 ## Status
 
-Tested without the `moon` tool, using the 2026-11-20 compiler build with core
-sources from early December 2026 and MoonBack 0.10.0:
+Tested on Linux x86_64 with moonc 1.0.0-rc3 (2026-12-22) and MoonBack 0.10.0:
 
-- all unit tests pass on the JS target;
-- all browser tests pass in Chromium, with the servers compiled to wasm;
-- the server and examples type-check for native.
+- `just check test` passes, and `moon fmt --check` is clean;
+- all unit tests pass on native, js, wasm and wasm-gc;
+- `just e2e` passes in Chromium against the native servers.
 
-Not tried yet: linking and running a native binary, `moon check` on these
-manifests, `moon fmt`, the justfile and CI. Start there.
+Not tried yet: the CI workflow on GitHub, macOS, and release builds.
+
+Run `moon info && moon fmt` after changing a public API, and commit the
+generated `pkg.generated.mbti` files.

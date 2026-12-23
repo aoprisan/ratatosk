@@ -4,17 +4,19 @@ fn program() -> @live.Program[Array[String], String] {
   {
     init: () => (["a", "b", "c"], Nothing),
     update: (msg, model) => (model.filter(x => x != msg), Nothing),
-    view: model => @html.div(
-      [],
-      model.map(x => @html.button([@html.on_click(x)], [@html.text(x)])),
-    ),
+    view: model => {
+      @html.div(
+        [],
+        model.map(x => @html.button([@html.on_click(x)], [@html.text(x)])),
+      )
+    },
     subscriptions: [],
   }
 }
 
 ///|
 fn click(rev : Int32, i : Int32) -> @live.Event {
-  { rev, seq: 1, path: [i], name: "click", data: NoData }
+  { rev, seq: 1, path: [i], name: "click", data: NoData, }
 }
 
 ///|
@@ -52,7 +54,7 @@ test "frames are validated" {
   }
   let text = "{\"t\":\"e\",\"r\":3,\"s\":4,\"p\":[0,1],\"e\":\"submit\",\"v\":{\"a\":\"b\"}}"
   guard @live.ClientFrame::parse(text)
-    is Event({ rev: 3, seq: 4, path: [0, 1], name: "submit", data: Form(f) }) else {
+    is Event({ rev: 3, seq: 4, path: [0, 1], name: "submit", data: Form(f), }) else {
     fail("event was not decoded")
   }
   assert_true(f.get("a") == Some("b"))

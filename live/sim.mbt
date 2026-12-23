@@ -13,11 +13,9 @@ pub struct Sim[Model, Msg] {
 }
 
 ///|
-pub fn[Model, Msg] Sim::start(
-  program : Program[Model, Msg],
-) -> Sim[Model, Msg] {
+pub fn[Model, Msg] Sim::start(program : Program[Model, Msg]) -> Sim[Model, Msg] {
   let (session, cmd) = Session::start(program)
-  { session, dom: session.view(), log: [], cmds: [cmd] }
+  { session, dom: session.view(), log: [], cmds: [cmd], }
 }
 
 ///|
@@ -83,7 +81,7 @@ pub fn[Model, Msg] Sim::fire(
   guard find(self.session.view(), id, []) is Some(path) else {
     fail("no element with id \{id}")
   }
-  let event = { rev: self.session.rev, seq: 0, path, name, data }
+  let event = { rev: self.session.rev, seq: 0, path, name, data, }
   guard self.session.resolve(event) is Some(msg) else {
     fail("element \{id} does not handle this \{name}")
   }
