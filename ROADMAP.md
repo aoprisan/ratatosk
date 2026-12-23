@@ -4,7 +4,9 @@ Each milestone is done when `just check test e2e` passes with new tests for it.
 
 1. **First run on native.** Done; see "Status" in CLAUDE.md.
 2. **Session parameters.** Done; see `live/params.mbt`.
-3. **Navigation.** `Cmd::Navigate`, `pushState`, and back/forward as messages.
+3. **Navigation.** Done; see "Navigation" in README.md. Possible next steps: an
+   HTTP redirect when `init` asks for `Load`, and replacing the address without a
+   history entry.
 4. **Input control.** Per-element debounce and throttle; key filters, so that
    `on_keydown` does not send every key; re-sync a rejected input value.
 5. **Dynamic subscriptions.** `subscriptions : (Model) -> Array[Sub[Msg]]`,

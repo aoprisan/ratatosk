@@ -10,8 +10,9 @@ query string, so that both requests carry the same parameters.
 
 | Frame | Meaning |
 | ----- | ------- |
-| `{"t":"hello","k":token\|null}` | First frame. The token resumes a session. |
+| `{"t":"hello","k":token\|null,"u":url}` | First frame. The token resumes a session. `u` is the path and query the browser shows. |
 | `{"t":"e","r":rev,"s":seq,"p":[0,2],"e":"click","v":value}` | An event at a path in revision `r`. `v` is absent, a string, or an object of form fields. |
+| `{"t":"n","s":seq,"u":url}` | The browser shows another path and query. |
 | `{"t":"hb"}` | Heartbeat, every 20 s. The server gives up after 60 s of silence. |
 
 `seq` starts at 1 on every connection.
@@ -25,8 +26,20 @@ open to the server, the new one takes the session over and the old is closed.
 | ----- | ------- |
 | `{"t":"m","r":rev,"k":token,"h":html}` | Mount: replace the whole page. |
 | `{"t":"p","r":rev,"a":ack,"p":[patches]}` | Patches. `ack` is the last event processed. |
+| `{"t":"u","u":url}` | Change the address without loading a page. |
+| `{"t":"l","u":url}` | Load a page. |
 
-Every event gets a `p` frame, even with no patches.
+Every `e` and `n` frame gets a `p` frame, even with no patches.
+
+## Navigation
+
+The browser decides what the address is. After a `u` frame, or when the user goes
+back or forward, the client reports the new address with `n`, and only then does
+the program hear of it. While disconnected the client reports nothing; `u` in the
+next `hello` tells the server where the browser is.
+
+`url` is a path with an optional query. The server uses it only if it fits the
+route and the program subscribes to `Url`.
 
 ## Patches
 

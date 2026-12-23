@@ -92,6 +92,19 @@ pub fn[Model, Msg] Sim::fire(
 }
 
 ///|
+/// Reports a new address, as the browser does after `Navigate` or when the user
+/// goes back. Fails if the program does not subscribe to `Url`.
+pub fn[Model, Msg] Sim::navigate(
+  self : Sim[Model, Msg],
+  params : Params,
+) -> Unit raise {
+  guard self.session.program.url_msg(params) is Some(msg) else {
+    fail("the program does not subscribe to Url")
+  }
+  self.send(msg)
+}
+
+///|
 fn[Msg] find(
   node : @html.Html[Msg],
   id : String,

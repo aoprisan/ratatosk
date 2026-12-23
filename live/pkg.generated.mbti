@@ -7,6 +7,9 @@ import {
 }
 
 // Values
+pub fn load_frame(String) -> String
+
+pub fn push_frame(String) -> String
 
 // Errors
 pub(all) suberror ProtocolError {
@@ -15,9 +18,10 @@ pub(all) suberror ProtocolError {
 
 // Types and methods
 pub(all) enum ClientFrame {
-  Hello(String?)
+  Hello(Hello)
   Heartbeat
   Event(Event)
+  Moved(Int32, String)
 }
 pub fn ClientFrame::parse(StringView) -> Self raise ProtocolError
 
@@ -26,6 +30,8 @@ pub(all) enum Cmd[Msg] {
   Batch(Array[Cmd[Msg]])
   Perform(async () -> Msg)
   Broadcast(String, String)
+  Navigate(String)
+  Load(String)
 }
 
 pub(all) enum Data {
@@ -42,13 +48,19 @@ pub(all) struct Event {
   data : Data
 }
 
+pub(all) struct Hello {
+  token : String?
+  url : String?
+}
+
 pub struct Params {
+  url : String
   path : Map[String, String]
   query : Map[String, String]
   cookies : Map[String, String]
   headers : Map[String, String]
 }
-pub fn Params::Params(path? : Map[String, String], query? : Map[String, String], cookies? : Map[String, String], headers? : Map[String, String]) -> Self
+pub fn Params::Params(url? : String, path? : Map[String, String], query? : Map[String, String], cookies? : Map[String, String], headers? : Map[String, String]) -> Self
 
 pub(all) struct Program[Model, Msg] {
   init : (Params) -> (Model, Cmd[Msg])
@@ -59,9 +71,12 @@ pub(all) struct Program[Model, Msg] {
 pub fn[Model, Msg] Program::replay(Self[Model, Msg], Array[Msg], params? : Params) -> Model
 
 type Session[Model, Msg]
+pub fn[Model, Msg] Session::catch_up(Self[Model, Msg], Params) -> Cmd[Msg]
 pub fn[Model, Msg] Session::dispatch(Self[Model, Msg], Msg) -> (String, Cmd[Msg])
+pub fn[Model, Msg] Session::ignore_frame(Self[Model, Msg], Int32) -> String
 pub fn[Model, Msg] Session::model(Self[Model, Msg]) -> Model
 pub fn[Model, Msg] Session::mount_frame(Self[Model, Msg], String) -> String
+pub fn[Model, Msg] Session::navigate(Self[Model, Msg], Int32, Params) -> (String, Cmd[Msg])
 pub fn[Model, Msg] Session::receive(Self[Model, Msg], Event) -> (String, Cmd[Msg])
 pub fn[Model, Msg] Session::resolve(Self[Model, Msg], Event) -> Msg?
 pub fn[Model, Msg] Session::start(Program[Model, Msg], Params) -> (Self[Model, Msg], Cmd[Msg])
@@ -78,6 +93,7 @@ pub fn[Model, Msg] Sim::fire(Self[Model, Msg], String, String, Data) -> Unit rai
 pub fn[Model, Msg] Sim::html(Self[Model, Msg]) -> String
 pub fn[Model, Msg] Sim::input(Self[Model, Msg], String, String) -> Unit raise
 pub fn[Model, Msg] Sim::model(Self[Model, Msg]) -> Model
+pub fn[Model, Msg] Sim::navigate(Self[Model, Msg], Params) -> Unit raise
 pub fn[Model, Msg] Sim::send(Self[Model, Msg], Msg) -> Unit
 pub fn[Model, Msg] Sim::start(Program[Model, Msg], params? : Params) -> Self[Model, Msg]
 pub fn[Model, Msg] Sim::submit(Self[Model, Msg], String, Map[String, String]) -> Unit raise
@@ -85,6 +101,7 @@ pub fn[Model, Msg] Sim::submit(Self[Model, Msg], String, Map[String, String]) ->
 pub(all) enum Sub[Msg] {
   Topic(String, (String) -> Msg)
   Every(Int32, Msg)
+  Url((Params) -> Msg)
 }
 
 // Type aliases

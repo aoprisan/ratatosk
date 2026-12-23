@@ -1,0 +1,27 @@
+// Generated file, DON'T EDIT IT
+package "aoprisan/ratatosk/examples/pages/app"
+
+import {
+  "aoprisan/ratatosk/live",
+}
+
+// Values
+pub fn program() -> @live.Program[Model, Msg]
+
+// Errors
+
+// Types and methods
+pub struct Model {
+  item : Int32
+  moves : Int32
+}
+
+pub(all) enum Msg {
+  Go(String)
+  Leave(String)
+  Moved(@live.Params)
+}
+
+// Type aliases
+
+// Traits

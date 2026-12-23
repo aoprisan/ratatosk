@@ -25,11 +25,14 @@ moves frames and runs commands, and holds no UI logic.
 - Trees are immutable after construction: old revisions are still in use.
 - All dynamic text goes through `escape_to`. There is no raw HTML node; adding
   one needs a design for diff positions and for XSS.
-- Every client event gets exactly one `p` frame, or `value` handling breaks.
+- Every client event and address report gets exactly one `p` frame, or `value` handling breaks.
 - The Origin check in `Live::allows` stops other sites from opening sockets with
   the user's cookies. Resume tokens come from `@env.rand`, a secure source.
 - `Params` is untrusted input. Script and socket URLs built from the request path
   go through `base_of`, or `//host` paths would load scripts from other sites.
+- URLs for the browser to follow go through `target_of`, which refuses scripts.
+- The browser owns the address. The model changes only after the client reports
+  it, so the two cannot drift apart when a connection drops.
 - Session inboxes and client frames are bounded. Keep it that way.
 
 ## MoonBit notes
