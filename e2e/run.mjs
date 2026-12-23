@@ -1,0 +1,115 @@
+// Browser tests for the example servers.
+//   node run.mjs counter|chat [base-url]
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+
+const which = process.argv[2];
+const base = process.argv[3] ?? "http://127.0.0.1:3000/";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || undefined,
+  channel: process.env.CHROMIUM ? undefined : "chrome",
+});
+
+async function open() {
+  const page = await browser.newPage();
+  page.on("pageerror", (e) => { throw e; });
+  // Keep a handle on the socket, so that a test can cut the connection.
+  await page.addInitScript(() => {
+    const Real = window.WebSocket;
+    window.WebSocket = class extends Real {
+      constructor(url) { super(url); window.__ws = this; }
+    };
+  });
+  await page.goto(base);
+  await live(page);
+  return page;
+}
+const live = (page) => page.waitForSelector('#rt-root[data-rt-state="live"]');
+const text = (page, sel, want) =>
+  page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [sel, want], { timeout: 5000 });
+
+const suites = {
+  counter: {
+    async "clicks update the page"() {
+      const page = await open();
+      for (let i = 0; i < 20; i++) await page.click("#inc");
+      await page.click("#dec");
+      await text(page, "#count", " 19 ");
+    },
+    async "fast typing is never overwritten"() {
+      const page = await open();
+      const name = "Ratatosk <the squirrel> & friends";
+      await page.locator("#name").pressSequentially(name);
+      await text(page, "h1", "Hello, " + name);
+      assert.equal(await page.inputValue("#name"), name);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "name");
+    },
+    async "a dropped connection resumes the session"() {
+      const page = await open();
+      await page.click("#inc");
+      await text(page, "#count", " 1 ");
+      await page.evaluate(() => window.__ws.close());
+      await page.waitForSelector('#rt-root[data-rt-state="offline"]');
+      await live(page);
+      await text(page, "#count", " 1 ");
+      await page.click("#inc");
+      await text(page, "#count", " 2 ");
+    },
+    async "sessions are separate"() {
+      const [a, b] = [await open(), await open()];
+      await a.click("#inc");
+      await text(a, "#count", " 1 ");
+      await text(b, "#count", " 0 ");
+    },
+    async "bad frames close the socket"() {
+      const page = await open();
+      const code = await page.evaluate(() => new Promise((done) => {
+        window.__ws.addEventListener("close", (e) => done(e.code));
+        window.__ws.send("garbage");
+      }));
+      assert.equal(code, 1008);
+    },
+  },
+  chat: {
+    async "messages reach everyone and clear the draft"() {
+      const [a, b] = [await open(), await open()];
+      await a.fill('[name="nick"]', "Huginn");
+      await a.fill("#body", "hello");
+      await a.press("#body", "Enter");
+      await text(b, "#lines li:last-child", "Huginn: hello");
+      await text(a, "#lines li:last-child", "Huginn: hello");
+      await a.waitForFunction(() => document.querySelector("#body").value === "");
+    },
+    async "reordering moves nodes instead of recreating them"() {
+      const page = await open();
+      for (const word of ["one", "two", "three"]) {
+        await page.fill("#body", word);
+        await page.press("#body", "Enter");
+        await text(page, "#lines li:last-child", "anon: " + word);
+      }
+      await page.evaluate(() => { document.querySelector("#lines li").marked = true; });
+      await page.click("#newest");
+      await text(page, "#lines li:first-child", "anon: three");
+      assert.equal(await page.evaluate(() => document.querySelector("#lines li:last-child").marked), true);
+    },
+    async "timers tick without disturbing typing"() {
+      const page = await open();
+      await page.locator("#body").pressSequentially("slow and steady", { delay: 150 });
+      assert.equal(await page.inputValue("#body"), "slow and steady");
+      assert.notEqual(await page.textContent("#uptime"), "Connected for 0 s");
+    },
+  },
+};
+
+let failed = 0;
+for (const [name, run] of Object.entries(suites[which])) {
+  try {
+    await run();
+    console.log("ok   " + name);
+  } catch (err) {
+    failed += 1;
+    console.log("FAIL " + name + "\n" + err.stack);
+  }
+}
+await browser.close();
+process.exit(failed ? 1 : 0);

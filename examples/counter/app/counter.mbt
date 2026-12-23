@@ -1,0 +1,60 @@
+///|
+pub(all) enum Msg {
+  Inc
+  Dec
+  Named(String)
+}
+
+///|
+pub struct Model {
+  count : Int32
+  name : String
+}
+
+///|
+pub fn program() -> @live.Program[Model, Msg] {
+  { init: start, update, view, subscriptions: [] }
+}
+
+///|
+fn start() -> (Model, @live.Cmd[Msg]) {
+  ({ count: 0, name: "" }, Nothing)
+}
+
+///|
+fn update(msg : Msg, model : Model) -> (Model, @live.Cmd[Msg]) {
+  let model = match msg {
+    Inc => { ..model, count: model.count + 1 }
+    Dec => { ..model, count: model.count - 1 }
+    Named(name) => { ..model, name, }
+  }
+  (model, Nothing)
+}
+
+///|
+fn view(model : Model) -> @html.Html[Msg] {
+  let who = if model.name.is_empty() { "stranger" } else { model.name }
+  @html.main_([], [
+    @html.h1([], [@html.text("Hello, " + who)]),
+    @html.input([
+      @html.id("name"),
+      @html.placeholder("Your name"),
+      @html.value(model.name),
+      @html.on_input(s => Named(s)),
+    ]),
+    @html.p([], [
+      @html.button(
+        [
+          @html.id("dec"),
+          @html.disabled(model.count == 0),
+          @html.on_click(Dec),
+        ],
+        [@html.text("-")],
+      ),
+      @html.strong([@html.id("count")], [
+        @html.text(" " + model.count.to_string() + " "),
+      ]),
+      @html.button([@html.id("inc"), @html.on_click(Inc)], [@html.text("+")]),
+    ]),
+  ])
+}
