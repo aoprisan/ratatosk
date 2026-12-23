@@ -2,7 +2,7 @@
 /// Shows one button per item; clicking removes that item.
 fn program() -> @live.Program[Array[String], String] {
   {
-    init: () => (["a", "b", "c"], Nothing),
+    init: _ => (["a", "b", "c"], Nothing),
     update: (msg, model) => (model.filter(x => x != msg), Nothing),
     view: model => {
       @html.div(
@@ -21,7 +21,7 @@ fn click(rev : Int32, i : Int32) -> @live.Event {
 
 ///|
 test "a late click hits the button the user saw" {
-  let (session, _) = @live.Session::start(program())
+  let (session, _) = @live.Session::start(program(), @live.Params())
   session.dispatch("a") |> ignore
   // Sent while the client still showed revision 0, where index 1 was "b".
   session.receive(click(0, 1)) |> ignore
@@ -30,7 +30,7 @@ test "a late click hits the button the user saw" {
 
 ///|
 test "events that do not resolve are acknowledged and ignored" {
-  let (session, _) = @live.Session::start(program())
+  let (session, _) = @live.Session::start(program(), @live.Params())
   let (frame, _) = session.receive(click(0, 99))
   assert_true(frame == "{\"t\":\"p\",\"r\":0,\"a\":1,\"p\":[]}")
   session.receive(click(12, 0)) |> ignore

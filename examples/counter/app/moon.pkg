@@ -1,4 +1,5 @@
 import {
   "aoprisan/ratatosk/html",
   "aoprisan/ratatosk/live",
+  "moonbitlang/core/string",
 }

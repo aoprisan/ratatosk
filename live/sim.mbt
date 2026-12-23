@@ -13,8 +13,11 @@ pub struct Sim[Model, Msg] {
 }
 
 ///|
-pub fn[Model, Msg] Sim::start(program : Program[Model, Msg]) -> Sim[Model, Msg] {
-  let (session, cmd) = Session::start(program)
+pub fn[Model, Msg] Sim::start(
+  program : Program[Model, Msg],
+  params~ : Params = Params(),
+) -> Sim[Model, Msg] {
+  let (session, cmd) = Session::start(program, params)
   { session, dom: session.view(), log: [], cmds: [cmd], }
 }
 

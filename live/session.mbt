@@ -25,8 +25,9 @@ struct Session[Model, Msg] {
 ///|
 pub fn[Model, Msg] Session::start(
   program : Program[Model, Msg],
+  params : Params,
 ) -> (Session[Model, Msg], Cmd[Msg]) {
-  let (model, cmd) = (program.init)()
+  let (model, cmd) = (program.init)(params)
   let view = (program.view)(model)
   ({ program, model, view, rev: 0, ack: 0, history: [(0, view)], }, cmd)
 }

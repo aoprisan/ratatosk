@@ -3,9 +3,7 @@
 Each milestone is done when `just check test e2e` passes with new tests for it.
 
 1. **First run on native.** Done; see "Status" in CLAUDE.md.
-2. **Session parameters.** Pass path parameters, query, cookies and headers to
-   `init`. Without this there is no auth and no per-user page. It changes
-   `Program.init`, so do it before publishing.
+2. **Session parameters.** Done; see `live/params.mbt`.
 3. **Navigation.** `Cmd::Navigate`, `pushState`, and back/forward as messages.
 4. **Input control.** Per-element debounce and throttle; key filters, so that
    `on_keydown` does not send every key; re-sync a rejected input value.

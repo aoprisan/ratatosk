@@ -31,7 +31,7 @@ pub fn program() -> @live.Program[Model, Msg] {
 }
 
 ///|
-fn start() -> (Model, @live.Cmd[Msg]) {
+fn start(_params : @live.Params) -> (Model, @live.Cmd[Msg]) {
   ({ nick: "", draft: "", lines: [], newest_first: false, uptime: 0, }, Nothing)
 }
 

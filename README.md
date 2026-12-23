@@ -11,7 +11,7 @@ enum Msg { Inc }
 
 fn program() -> @live.Program[Int32, Msg] {
   {
-    init: () => (0, Nothing),
+    init: _ => (0, Nothing),
     update: (msg, n) => match msg { Inc => (n + 1, Nothing) },
     view: n => @html.button([@html.on_click(Inc)], [@html.text(n.to_string())]),
     subscriptions: [],
@@ -59,6 +59,22 @@ test {
   assert_true(@app.program().replay(sim.log).count == 1)
 }
 ```
+
+## Path, query, cookies and headers
+
+`init` receives the parameters of the request, so a page can depend on its URL
+and on who is asking:
+
+```moonbit
+@server.mount(ctx, "/users/:id", {
+  init: params => start(params.path.get("id"), params.cookies.get("session")),
+  update, view, subscriptions: [],
+})
+```
+
+The first paint and the live session are two requests, and `init` runs for each.
+Everything in `params` comes from the client: verify it. A session reads them
+only once, so logging out elsewhere does not end a session that is open.
 
 ## Packages
 

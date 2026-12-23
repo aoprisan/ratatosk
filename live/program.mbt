@@ -25,8 +25,12 @@ pub(all) enum Sub[Msg] {
 /// An Elm-style program that runs on the server, once per connected browser.
 ///
 /// `update` and `view` must be pure: replay and event resolution rely on it.
+///
+/// `init` must be pure too. It runs twice per visit, for the first paint and
+/// for the live session, and only the second run's command is performed. It is
+/// not run again when a dropped connection resumes.
 pub(all) struct Program[Model, Msg] {
-  init : () -> (Model, Cmd[Msg])
+  init : (Params) -> (Model, Cmd[Msg])
   update : (Msg, Model) -> (Model, Cmd[Msg])
   view : (Model) -> @html.Html[Msg]
   subscriptions : Array[Sub[Msg]]
@@ -34,12 +38,14 @@ pub(all) struct Program[Model, Msg] {
 
 ///|
 /// Folds a message log into the model it produces. Commands are ignored: their
-/// results are already in the log, as messages.
+/// results are already in the log, as messages. Pass the `params` the session
+/// was started with.
 pub fn[Model, Msg] Program::replay(
   self : Program[Model, Msg],
   log : Array[Msg],
+  params~ : Params = Params(),
 ) -> Model {
-  let mut model = (self.init)().0
+  let mut model = (self.init)(params).0
   for msg in log {
     model = (self.update)(msg, model).0
   }

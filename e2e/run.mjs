@@ -10,8 +10,10 @@ const browser = await chromium.launch({
   channel: process.env.CHROMIUM ? undefined : "chrome",
 });
 
-async function open() {
-  const page = await browser.newPage();
+async function open(path = "", cookies = []) {
+  const context = await browser.newContext();
+  await context.addCookies(cookies.map((c) => ({ ...c, url: base })));
+  const page = await context.newPage();
   page.on("pageerror", (e) => { throw e; });
   // Keep a handle on the socket, so that a test can cut the connection.
   await page.addInitScript(() => {
@@ -20,7 +22,7 @@ async function open() {
       constructor(url) { super(url); window.__ws = this; }
     };
   });
-  await page.goto(base);
+  await page.goto(new URL(path, base).href);
   await live(page);
   return page;
 }
@@ -73,6 +75,21 @@ const suites = {
       await page.waitForSelector('#rt-root[data-rt-state="offline"]');
       await live(page);
       await text(page, "#count", " 2 ");
+    },
+    async "the live session gets the parameters of the page"() {
+      const page = await open('hello/Od%C3%ADn%20"%3Cb%3E?a="%3E%26&count=5');
+      await text(page, "h1", 'Hello, Odín "<b>');
+      await text(page, "#count", " 5 ");
+      await page.click("#inc");
+      await text(page, "#count", " 6 ");
+    },
+    async "cookies reach the live session"() {
+      const page = await open("", [{ name: "name", value: "Freya", httpOnly: true }]);
+      await text(page, "h1", "Hello, Freya");
+    },
+    async "a doubled slash does not load the script from another site"() {
+      const html = await (await fetch(new URL(base).origin + "//hello/x")).text();
+      assert.match(html, /<script src="\/hello\/x\/_rt\/client\.js">/);
     },
     async "sessions are separate"() {
       const [a, b] = [await open(), await open()];
